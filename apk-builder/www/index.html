@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>90 Day Timer</title>
+
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0F1B33">
+<meta name="description" content="A 90 day streak timer with a sky that turns to sunrise.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+
+<style>
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/fraunces-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/fraunces-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/fraunces-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:600;font-display:swap;src:url(fonts/fraunces-600-italic.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/dm-sans-400.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/dm-sans-500.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/dm-sans-600.woff2) format("woff2")}
+  :root{
+    --night:#0F1B33; --panel:#16264A; --empty:#1E3059;
+    --ink:#F3EEE2; --muted:#B4BCD6; --gold:#F2C14E; --on:#2B2208;
+    --serif:"Fraunces",Georgia,"Times New Roman",serif;
+    --sans:"DM Sans",system-ui,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--night);color:var(--ink);font-family:var(--sans);min-height:100vh}
+
+  #sky{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+  main{
+    position:relative;z-index:1;width:100%;max-width:440px;margin:0 auto;
+    padding:max(26px,env(safe-area-inset-top)) 20px max(40px,env(safe-area-inset-bottom));
+  }
+  [hidden]{display:none!important}
+
+  .top{display:flex;align-items:baseline;justify-content:space-between;font-size:15px;color:var(--muted);text-shadow:0 1px 10px rgba(0,0,0,.4)}
+  .top strong{color:var(--ink);font-weight:600;font-size:17px}
+
+  .hero{margin:28px 0 6px;display:flex;align-items:baseline;gap:12px}
+  #days{
+    font-family:var(--serif);font-weight:600;font-size:140px;line-height:.9;letter-spacing:-.045em;
+    background:linear-gradient(180deg,#fff 15%,var(--gold));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    font-variant-numeric:tabular-nums;filter:drop-shadow(0 6px 26px rgba(0,0,0,.35));
+  }
+  .hero span{font-family:var(--serif);font-size:26px;color:var(--ink);text-shadow:0 2px 14px rgba(0,0,0,.45)}
+  #clock{font-size:16px;font-variant-numeric:tabular-nums;margin:0 0 18px;color:var(--ink);text-shadow:0 1px 12px rgba(0,0,0,.5)}
+  #clock b{font-weight:600}
+
+  .glass{
+    background:rgba(10,15,40,.42);
+    -webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25);
+    border:1px solid rgba(255,255,255,.09);border-radius:20px;
+  }
+
+  .phrase{
+    width:100%;text-align:left;padding:20px 22px;margin-bottom:18px;cursor:pointer;color:var(--ink);
+    font-family:var(--serif);font-style:italic;font-size:23px;line-height:1.35;text-wrap:balance;
+    border-left:3px solid var(--gold);
+  }
+
+  .panel{padding:16px}
+  .grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+  .cell{aspect-ratio:1;border-radius:6px;background:rgba(255,255,255,.09);position:relative}
+  .cell.done{background:var(--c);box-shadow:0 0 10px -2px var(--c)}
+  .cell.now{background:linear-gradient(to top,var(--c) calc(var(--f)*100%),rgba(255,255,255,.09) 0);animation:pulse 2.4s ease-in-out infinite}
+  .cell.mark::after{content:"";position:absolute;inset:-3px;border-radius:9px;border:1.5px solid var(--gold);opacity:.8}
+  .grid.intro .cell{animation:pop .45s cubic-bezier(.2,.8,.3,1) both;animation-delay:calc(var(--i)*11ms)}
+  .grid.intro .cell.now{animation:pop .45s cubic-bezier(.2,.8,.3,1) both,pulse 2.4s ease-in-out 1.4s infinite;animation-delay:calc(var(--i)*11ms),1.4s}
+  @keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(242,193,78,.6)}50%{box-shadow:0 0 0 5px rgba(242,193,78,0)}}
+  .legend{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin:12px 2px 0}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .stat{padding:14px 16px}
+  .stat small{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+  .stat div{font-family:var(--serif);font-size:22px;font-weight:600}
+
+  .miles{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+  .chip{font-size:14px;padding:7px 13px;border-radius:99px;border:1.5px solid rgba(255,255,255,.18);color:var(--muted);background:rgba(10,15,40,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .chip.got{border-color:var(--gold);color:var(--gold);background:rgba(242,193,78,.14)}
+
+  .actions{display:flex;gap:10px;margin-top:24px}
+  button{font:inherit;font-weight:500;font-size:15px;border-radius:12px;padding:12px 16px;cursor:pointer;border:1.5px solid transparent;transition:transform .12s,background .15s;color:inherit}
+  button:active{transform:scale(.97)}
+  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .ghost{background:rgba(10,15,40,.45);border-color:rgba(255,255,255,.16);color:var(--ink);flex:1;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .ghost:hover{background:rgba(10,15,40,.65)}
+  .danger{background:rgba(10,15,40,.45);border-color:#8A4A60;color:#F5B0C3;flex:1;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .primary{background:var(--gold);color:var(--on)}
+  .primary:hover{filter:brightness(1.08)}
+  .big{width:100%;padding:16px;font-size:17px;font-weight:600;box-shadow:0 8px 30px -8px rgba(242,193,78,.6)}
+
+  /* dialogs */
+  dialog{border:0;border-radius:20px;background:var(--panel);color:var(--ink);padding:24px;width:min(360px,90vw);font-family:var(--sans)}
+  dialog::backdrop{background:rgba(8,14,28,.8)}
+  dialog h2{font-family:var(--serif);font-size:24px;margin:0 0 8px}
+  dialog p{color:var(--muted);margin:0 0 16px;font-size:15px;line-height:1.45}
+  dialog input,dialog textarea{width:100%;font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--empty);background:var(--night);color:var(--ink);margin-bottom:16px}
+  dialog textarea{font-size:12px;font-family:Consolas,monospace;height:110px;resize:none}
+  dialog .ghost{background:transparent;border-color:var(--empty)}
+  .row{display:flex;gap:10px;justify-content:flex-end}
+  .row button{flex:none}
+  #urgeTime{font-family:var(--serif);font-size:64px;font-weight:600;text-align:center;color:var(--gold);font-variant-numeric:tabular-nums;margin:4px 0 2px}
+  #urgeMsg{text-align:center;margin-bottom:14px}
+  .ideas{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px}
+  .ideas li{background:var(--night);border-radius:12px;padding:11px 14px;font-size:15px}
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--night);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:40}
+  #toast.show{opacity:1;transform:translateX(-50%)}
+
+  /* new-day intro */
+  #intro{
+    position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;text-align:center;
+    padding:30px;cursor:pointer;opacity:0;transition:opacity .7s ease;
+    background:radial-gradient(ellipse at center,rgba(5,8,22,.25),rgba(5,8,22,.72));
+  }
+  #intro.show{opacity:1}
+  .ibox{max-width:340px}
+  .ibox>*{opacity:0}
+  #intro.show .ibox>*{animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}
+  #intro.show .i1{animation-delay:.25s}
+  #intro.show .i2{animation-delay:1.2s}
+  #intro.show .i3{animation-delay:2s}
+  #intro.show .i4{animation-delay:3s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .i1{font-family:var(--serif);font-size:84px;font-weight:600;letter-spacing:-.03em;line-height:1;
+      background:linear-gradient(180deg,#fff 10%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 30px rgba(0,0,0,.4))}
+  .i2{font-family:var(--serif);font-style:italic;font-size:26px;line-height:1.35;margin-top:22px;text-wrap:balance;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+  .i3{color:var(--gold);font-weight:600;font-size:16px;margin-top:18px}
+  .i4{color:var(--muted);font-size:14px;margin-top:34px}
+
+
+  .phrase{transition:opacity .22s}.phrase.fade{opacity:0}
+  .phrase i{display:block;font:normal 12px var(--sans);color:var(--muted);margin-top:10px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt{background:var(--night);border:1.5px solid var(--empty);border-radius:12px;padding:15px 10px;font-size:15px}
+  .opt:hover,.opt.now{border-color:var(--gold)}
+  .actcard{background:var(--night);border-radius:14px;padding:18px;font-family:var(--serif);font-size:20px;line-height:1.35;margin:4px 0 16px}
+  #gameDlg{width:min(380px,94vw)}
+  .quests{padding:14px 16px;margin-bottom:18px}
+  .qh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font-size:14px;color:var(--muted)}
+  .qh b{color:var(--ink);font-weight:600;font-size:16px}
+  .qi{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:transparent;border:0;padding:10px 0;font-size:16px;color:var(--ink);border-radius:8px}
+  .box{width:22px;height:22px;border-radius:7px;border:2px solid var(--muted);flex:none;display:inline-grid;place-items:center;font-style:normal;transition:background .15s}
+  .qi.done .box{background:var(--gold);border-color:var(--gold)}
+  .qi.done .box::after{content:"✓";color:var(--on);font-size:14px;font-weight:700}
+  .qi.done span{opacity:.55;text-decoration:line-through}
+  .rw{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--night);border-radius:14px;padding:12px 14px;margin-bottom:8px;border:1.5px solid transparent}
+  .rw.av{border-color:var(--gold)}.rw.dn{opacity:.55}
+  .rw b{display:block;font-weight:500;font-size:15px;line-height:1.3}
+  .rw small{color:var(--muted);font-size:12px}
+  .rw button{flex:none;padding:8px 14px;font-size:14px}
+  .rw .dim{color:var(--muted);font-size:13px}
+  dialog input[type=datetime-local]{color-scheme:dark}
+  .remrow{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;font-size:15px}
+  dialog input[type=time]{color-scheme:dark}
+  body.modal main{visibility:hidden}
+  body.modal .cell{animation:none!important}
+  @media (prefers-reduced-motion:reduce){
+    .cell,.grid.intro .cell,.grid.intro .cell.now{animation:none!important}
+    #intro,#toast,button{transition:none}
+    #intro.show .ibox>*{animation:none;opacity:1}
+  }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<main>
+  <div class="top"><strong>90 day timer</strong><span id="range"></span></div>
+
+  <div class="hero"><div id="days">0</div><span id="unit">days</span></div>
+  <p id="clock"></p>
+
+  <button class="phrase glass" id="phrase" title="Tap for the next phrase"><span id="pTxt"></span><i id="pCnt"></i></button>
+
+  <div class="glass quests"><div class="qh"><b>Today’s quests</b><span id="qCount"></span></div><div id="qList"></div></div>
+
+  <div class="panel glass">
+    <div class="grid intro" id="grid" aria-label="Progress over 90 days"></div>
+    <div class="legend"><span>Day 1</span><span>Day 90</span></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat glass"><small>Days to go</small><div id="left">0</div></div>
+    <div class="stat glass"><small>Finish date</small><div id="end">-</div></div>
+    <div class="stat glass"><small>Longest run</small><div id="best">0 days</div></div>
+    <div class="stat glass"><small>Urges beaten</small><div id="urges">0</div></div>
+    <div class="stat glass" style="grid-column:1/-1"><small>Urge pattern</small><div id="pattern" style="font-family:var(--sans);font-size:15px;font-weight:400;line-height:1.45"></div></div>
+  </div>
+
+  <div class="miles" id="miles"></div>
+
+  <div class="actions"><button class="primary big" id="urgeBtn">I have an urge</button></div>
+  <div class="actions" style="margin-top:10px"><button class="ghost" id="gameBtn">Play: pop the shadows</button><button class="ghost" id="rwBtn">Rewards</button></div>
+  <div class="actions" style="margin-top:10px"><button class="ghost" id="remBtn">Reminders and widget</button></div>
+  <div class="actions" style="margin-top:10px">
+    <button class="ghost" id="setBtn">Set start</button>
+    <button class="ghost" id="backupBtn">Backup</button>
+    <button class="danger" id="resetBtn">Reset</button>
+  </div>
+</main>
+
+<div id="intro" hidden>
+  <div class="ibox">
+    <div class="i1" id="iDay"></div>
+    <div class="i2" id="iPhrase"></div>
+    <div class="i3" id="iMile"></div>
+    <div class="i4">Tap to continue</div>
+  </div>
+</div>
+
+<dialog id="urgeDlg"><div id="uBody"></div></dialog>
+
+<dialog id="resetDlg">
+  <h2>Start again?</h2>
+  <p>The timer goes back to 0 days. Your current run is saved in Longest run if it was your best.</p>
+  <div class="row">
+    <button class="ghost" data-close>Cancel</button>
+    <button class="primary" id="resetOk">Reset timer</button>
+  </div>
+</dialog>
+
+<dialog id="setDlg">
+  <h2>When did you start?</h2>
+  <p>Pick the date and the exact time. Each new day begins at this time.</p>
+  <input id="setInput" type="datetime-local">
+  <div class="row">
+    <button class="ghost" id="setNow">Now</button>
+    <button class="ghost" data-close>Cancel</button>
+    <button class="primary" id="setOk">Save</button>
+  </div>
+</dialog>
+
+<dialog id="backupDlg">
+  <h2>Backup</h2>
+  <p>Copy this code and keep it somewhere safe. To restore, paste a code here and tap Load.</p>
+  <textarea id="backupText" spellcheck="false"></textarea>
+  <div class="row">
+    <button class="ghost" data-close>Close</button>
+    <button class="ghost" id="copyBtn">Copy</button>
+    <button class="primary" id="loadBtn">Load</button>
+  </div>
+</dialog>
+
+<dialog id="gameDlg">
+  <h2>Pop the shadows</h2>
+  <p>Tap each shadow before it hits the ground. Every pop is an urge you beat.</p>
+  <div style="position:relative">
+    <canvas id="gameCv" style="display:block;border-radius:14px;touch-action:none;margin:0 auto"></canvas>
+    <div id="gOver" hidden style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,12,30,.8);border-radius:14px;text-align:center;padding:18px">
+      <div id="gText" style="font-family:var(--serif);font-size:20px;line-height:1.35"></div>
+      <button class="primary" id="gAgain">Play again</button>
+    </div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="ghost" data-close>Close</button></div>
+</dialog>
+
+<dialog id="remDlg">
+  <h2>Reminders and widget</h2>
+  <p>This makes a calendar file. Your phone’s Calendar app then sends the notifications, even when this app is closed or offline.</p>
+  <label class="remrow"><input type="checkbox" id="remM" style="width:auto;margin:0"> Morning phrase at <input type="time" id="remMt" style="width:auto;margin:0;font-size:16px;padding:8px"></label>
+  <label class="remrow"><input type="checkbox" id="remE" style="width:auto;margin:0"> Evening phrase at <input type="time" id="remEt" style="width:auto;margin:0;font-size:16px;padding:8px"></label>
+  <label class="remrow"><input type="checkbox" id="remB" style="width:auto;margin:0"> Show “Day 16 of 90” in my calendar widget</label>
+  <p style="font-size:13px">Tap the button, open the downloaded file, and choose your Calendar app. For the widget, add your Calendar app’s agenda widget to your home screen. If you reset or change your start time, make a new file and delete the old events.</p>
+  <div class="row"><button class="ghost" data-close>Close</button><button class="primary" id="remMake">Make calendar file</button></div>
+</dialog>
+
+<dialog id="rwDlg">
+  <h2>Rewards</h2>
+  <p id="rwStars"></p>
+  <div id="rwList" style="max-height:44vh;overflow:auto"></div>
+  <div style="display:flex;gap:8px;margin-top:12px">
+    <input id="rwText" placeholder="Add your own reward" maxlength="80" style="margin:0;flex:1;min-width:0;font-size:15px">
+    <input id="rwCost" type="number" min="1" max="99" value="10" aria-label="Star cost" style="margin:0;width:62px;font-size:15px">
+    <button class="ghost" id="rwAdd" style="flex:none">Add</button>
+  </div>
+  <p style="font-size:12px;margin:6px 0 14px">The number is how many stars it costs.</p>
+  <div class="row"><button class="ghost" data-close>Close</button></div>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+const GOAL = 90, START_DAYS_AGO = 0, KEY = "streak_v4";
+const DAY = 86400000;
+const MILESTONES = [7, 14, 30, 60, 90];
+
+/* One phrase for every day. Index = days completed (0 to 90), then one for after the finish. */
+const PHRASES = [
+  "Today is day one. Starting is the hardest part, and you are here.",
+  "One day done. That was the whole job.",
+  "Two days. The quiet days build the base.",
+  "Take it one hour at a time.",
+  "Every urge is a wave. Let it rise, let it fall.",
+  "You are doing something most people never try.",
+  "Sleep well tonight. Rest is part of the work.",
+  "A full week. You proved you can do this.",
+  "Week two. Slow and steady wins.",
+  "Splash cold water on your face. Fresh start.",
+  "Your mind is getting clearer. Notice it.",
+  "Go outside today. Let the sun find you.",
+  "Be proud of the small things you did today.",
+  "You are not fighting a day. You are building a habit.",
+  "Two weeks. Your focus is coming back.",
+  "Fifteen days. Look how far you have walked.",
+  "Do one thing today that you have been putting off.",
+  "Strong people have hard days too. They keep going.",
+  "Drink water. Move your body. Call someone.",
+  "You are changing who you are, one day at a time.",
+  "Twenty days. Old habits are losing their grip.",
+  "Three weeks. Your future self is smiling.",
+  "Move your body today, even for ten minutes.",
+  "Boredom is not danger. Sit with it.",
+  "Hard days grow the strongest roots.",
+  "You have more control than you think.",
+  "Look back. You are far from where you began.",
+  "Say it out loud: I choose myself today.",
+  "Four weeks. A whole month of your life, and it is yours.",
+  "Tonight, put your phone away early.",
+  "Thirty days. One third of the road is behind you.",
+  "A new month. A new level. Keep climbing.",
+  "Your energy is not an accident. It comes from your choices.",
+  "Talk to yourself like you would talk to a good friend.",
+  "Missed a workout? Start again. No guilt.",
+  "Spend time with people you like today.",
+  "Calm is a skill. You are learning it.",
+  "Nobody sees these quiet wins, but you know.",
+  "Make your bed. Make your day.",
+  "You said you would, and you did. Again.",
+  "Patience is strength you can feel.",
+  "Learn something small today.",
+  "Six weeks. Your habits look different now.",
+  "The urge is weaker than it was. You made it weaker.",
+  "Pick a goal that is bigger than this one.",
+  "Today is a good day to feel proud.",
+  "Read a few pages. Feed your mind.",
+  "You don't need luck. You have a routine.",
+  "Be kind to yourself and stay firm.",
+  "Seven weeks of showing up. That is real.",
+  "Fifty days done. The finish line is in view.",
+  "Your confidence is quietly growing.",
+  "Don't fix the whole world today. Just fix your next hour.",
+  "A walk can change a whole day.",
+  "You are becoming someone who keeps promises.",
+  "Rest if you are tired. Never quit.",
+  "Eight weeks. That is serious discipline.",
+  "Think of one reason you started. Hold on to it.",
+  "Tough days pass. Your progress stays.",
+  "Stay close to what matters.",
+  "Sixty days. Two thirds done. Don't slow down now.",
+  "The last third begins. You are ready for it.",
+  "Look at the grid. All of that is you.",
+  "Cook something good. Take care of your body.",
+  "A quiet mind and a strong back.",
+  "Your sleep, mood and focus are thanking you.",
+  "Keep your late nights calm.",
+  "Don't wait for motivation. Start small.",
+  "Almost ten weeks. You keep surprising yourself.",
+  "Help someone today. It lifts you too.",
+  "Twenty days left. That is only a few weekends.",
+  "The sun is coming up in your sky. Watch it rise.",
+  "Stay humble, stay steady, stay busy.",
+  "You have done the hard part many times already.",
+  "Write down how you feel today. Good or bad.",
+  "Seventy-five days. Fifteen to go.",
+  "Talk to someone today, even for a minute.",
+  "Don't relax too early. Finish strong.",
+  "Remember day one. Then look at today.",
+  "Your habits belong to you now.",
+  "Eighty days done. Ten to go.",
+  "Nine days left. You know how to do this.",
+  "Same rules, same you, same win.",
+  "You are closer to the end than to the start.",
+  "Quiet pride today. Almost there.",
+  "Five days left. Walk calmly.",
+  "Four days. Keep your evenings calm.",
+  "Three days. Imagine how it will feel.",
+  "Two days. Change nothing. Just repeat.",
+  "One day left. Sleep well tonight.",
+  "Ninety days. You did it. Be proud."
+];
+/*PH-START*/
+const WEEKS = [
+ ["The first days are the hardest. That is normal, not a sign you are failing.","Remove what triggers you: close tabs, move your phone, change your room.","If you feel restless, move your body. Restlessness needs somewhere to go.","Sleep early this week. Tired days make urges louder.","Don’t plan all 90 days. Plan today.","Tell one person you trust what you are doing, if you can.","Every hour you get through is practice."],
+ ["A week is behind you. Now make it a routine, not a fight.","Pick a fixed time to wake up and keep it.","Replace the habit, don’t just remove it. Give your hands something to do.","Notice what time the urges come. That is useful information.","You don’t have to feel great. You only have to keep the promise.","Eat well and drink water. A tired body argues with you.","Doubts in week two are common. Keep going anyway."],
+ ["Your focus is a bit better. Use it on one real task today.","Boredom will visit. Don’t hand it the keys.","Learn your triggers: stress, boredom, late nights, loneliness.","When an urge comes, name it: that is an urge, not an order.","Do something hard on purpose today. Build the muscle.","Keep your phone out of bed. Late scrolling is a trap.","You have beaten harder days than this one."],
+ ["Three weeks. This is starting to feel normal.","Be careful with “just once”. It is never just once.","Decide who you are becoming. Act like that person today.","Fill your evenings. Empty time is where urges grow.","Exercise is the cheapest mood boost you have.","Be honest with yourself about your weak spots.","Look at the grid. Those are real days you won."],
+ ["One month in. That is a real achievement.","Notice your energy and your mood today. Write one line.","You have proved you can say no. Keep saying it.","Spend time with friends. Real company beats a screen.","Confidence comes from keeping promises to yourself.","Don’t test yourself. Avoid situations you know are risky.","Plan something to look forward to this weekend."],
+ ["Feeling comfortable? Good. Stay careful. Comfort can hide traps.","Five weeks. Your mind is calmer when you let it be.","Work on a skill or a hobby. Give your effort a home.","If you feel low today, that is allowed. Just don’t use it as a reason.","Keep your routine even when you don’t feel like it.","Call someone you haven’t talked to in a while.","Small habits beat big plans."],
+ ["Six weeks. Look back at who you were on day one.","Ask yourself: what do I want my life to look like in a year?","Set one goal that has nothing to do with this streak.","Tidy your space. A clear room helps a clear head.","Urges still show up sometimes. They are weaker, and you are stronger.","Treat your body well: sleep, food, sunlight, movement.","Be proud, but don’t get careless."],
+ ["You are past the middle. The hard climb is behind you.","Some days feel flat. That is okay. Keep your routine anyway.","Don’t judge today by how you feel. Judge it by what you do.","Seven weeks of showing up. Few people do that.","Learn from every tough moment. What helped? Do more of it.","Rest properly. Rest is not quitting.","Remember your reason. Say it again today."],
+ ["Eight weeks. Discipline is becoming a habit.","Do the hard thing first today. Everything else gets easier.","Your future self is already thanking you.","Don’t let a good streak make you lazy. Stay sharp.","Keep learning. Your mind has more room now.","Avoid late nights. Nothing good starts after midnight.","You are proof that change is possible."],
+ ["Nine weeks. You are not the same person who started.","Help someone today. Being useful feels better than any shortcut.","Be patient. The finish line is closer every sunrise.","Keep your guard up in the quiet moments.","Share what you learned with someone who needs it.","You can handle uncomfortable feelings. You have done it for weeks.","Keep your promises small and keep them every day."],
+ ["The final stretch starts now. Don’t coast.","Twenty days or fewer. Treat each one with care.","Picture the last day. How will you feel?","Stay busy and stay around good people.","You have more discipline than you thought.","Don’t celebrate too early. Finish the work.","One day at a time still works, even at day seventy."],
+ ["Almost there. Keep the habits that got you here.","Calm and steady. That is how you finish.","Think about what you will keep after day 90.","Every sunrise from here is a win.","You are close, but the last days still count.","Thank yourself today. You earned it.","Stay humble. Stay consistent."],
+ ["The last days. Same rules, same you.","Look how far the sky has changed since day one.","Don’t change your routine now. Repeat what works.","Think about what 90 days taught you.","Be proud, quietly. The work was real.","Rest well. The finish is near.","You are about to prove it to yourself."]
+];
+const FINALE = ["Ninety days. You did it. Be proud.","You finished 90 days. That is real discipline.","Look at the full sky. You did that.","Today is a new beginning, not an end.","Keep the routine that got you here.","Decide what comes next. Another 90?","Share what you learned with someone.","Your sunrise is yours to keep."];
+
+/* 8 phrases for every day: 1 written for that day, 4 built from that day's numbers, 3 from that week's theme */
+function phrasesFor(n) {
+  if (n >= GOAL) return FINALE;
+  const left = GOAL - n, d = x => x === 1 ? "day" : "days", wk = x => x === 1 ? "week" : "weeks";
+  const L = [PHRASES[n]];
+  L.push(n === 0 ? "Your first 24 hours start now. Just get through today." : n + " " + d(n) + " done. That is " + (n * 24) + " hours you stayed in control.");
+  L.push(left + " " + d(left) + " to go. That is " + left + " more " + (left === 1 ? "sunrise" : "sunrises") + ".");
+  const next = MILESTONES.find(m => m > n);
+  L.push((next - n) + " " + d(next - n) + " until day " + next + ". Keep your eyes on it.");
+  const pct = Math.round(n / GOAL * 100), w = Math.floor(n / 7), r = n % 7, lw = Math.round(left / 7);
+  const rot = n % 3;
+  if (rot === 0) L.push(pct + "% done. " + (100 - pct) + "% to go.");
+  else if (rot === 1) L.push(n >= 7 ? "That is " + w + " " + wk(w) + (r ? " and " + r + " " + d(r) : "") + " of choosing yourself." : (7 - n) + " " + d(7 - n) + " until your first full week.");
+  else L.push(left >= 7 ? left + " days is only about " + lw + " " + wk(lw) + " of your life." : "Less than a week left. You can do anything for " + left + " " + d(left) + ".");
+  const T = WEEKS[Math.min(w, WEEKS.length - 1)];
+  for (let k = 0; k < 3; k++) L.push(T[(r + k) % 7]);
+  return L;
+}
+/*PH-END*/
+let pList = [], pIdx = 0, pTimer = setInterval(() => nextPhrase(), 16000);
+function showPhrase() {
+  $("pTxt").textContent = pList[pIdx];
+  $("pCnt").textContent = (pIdx + 1) + " of " + pList.length + " for today. Tap for the next.";
+}
+function setDayPhrases(n) { pList = phrasesFor(n); pIdx = 0; showPhrase(); }
+function nextPhrase() {
+  const el = $("phrase"); el.classList.add("fade");
+  setTimeout(() => { pIdx = (pIdx + 1) % pList.length; showPhrase(); el.classList.remove("fade"); }, 220);
+}
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+
+/* ---------- storage ---------- */
+let state = { start: 0, best: 0, urges: 0, lastIntro: -1, gameBest: 0, pops: 0, log: [], stars: 0, spent: 0, claimed: {}, custom: [], q: { n: -1, d: [0, 0, 0], b: 0 }, rem: { m: true, mt: "08:00", e: true, et: "21:00", b: true } };
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) state = Object.assign(state, JSON.parse(raw));
+  } catch (e) {}
+  if (!state.start) state.start = Date.now() - START_DAYS_AGO * DAY;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+load(); save();
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* ================= SKY (the moving background) ================= */
+const cv = $("sky"), ctx = cv.getContext("2d");
+const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const rgba = (c, a) => "rgba(" + c.map(Math.round).join(",") + "," + a + ")";
+function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* sky colors from night (day 1) to sunrise (day 90) */
+const STOPS = [
+  { p: 0,   top: hex("#060A1C"), bot: hex("#141B44") },
+  { p: .33, top: hex("#101845"), bot: hex("#3A2F7A") },
+  { p: .66, top: hex("#2A2A6E"), bot: hex("#B0577E") },
+  { p: 1,   top: hex("#3F5FAF"), bot: hex("#FFC36B") }
+];
+function skyAt(pe) {
+  for (let i = 1; i < STOPS.length; i++) if (pe <= STOPS[i].p) {
+    const a = STOPS[i - 1], b = STOPS[i], t = (pe - a.p) / (b.p - a.p);
+    return { top: mix(a.top, b.top, t), bot: mix(a.bot, b.bot, t) };
+  }
+  return STOPS[STOPS.length - 1];
+}
+
+let W = 0, H = 0, stars = [], layers = [], mists = [], motes = [];
+let shoot = null, nextShoot = 4;
+
+function build() {
+  const r = rng(90210);
+  stars = Array.from({ length: Math.min(240, Math.floor(W * H / 5500)) }, () => ({
+    x: r() * W, y: r() * H * .64, r: r() * 1.1 + .3, tw: r() * 6.28, sp: r() * 1.4 + .4
+  }));
+  const specs = [
+    { base: .60, amp: .075, ridge: true,  f: [.0042, .0118, .026], dark: .50 },
+    { base: .675, amp: .06, ridge: false, f: [.0038, .0095, .021], dark: .74 },
+    { base: .775, amp: .05, ridge: false, f: [.0055, .013, .03],   dark: .92 }
+  ];
+  layers = specs.map(s => {
+    const ph = [r() * 6.28, r() * 6.28, r() * 6.28], pts = [];
+    for (let x = 0; x <= W + 8; x += 6) {
+      let n;
+      if (s.ridge) {
+        n = 1 - Math.abs(Math.sin(x * s.f[0] + ph[0]) * .6 + Math.sin(x * s.f[1] + ph[1]) * .4);
+        n = Math.pow(n, 1.4);
+      } else {
+        n = .5 + .5 * (Math.sin(x * s.f[0] + ph[0]) * .55 + Math.sin(x * s.f[1] + ph[1]) * .3 + Math.sin(x * s.f[2] + ph[2]) * .15);
+      }
+      pts.push(H * s.base - H * s.amp * n);
+    }
+    return { pts, dark: s.dark };
+  });
+  mists = Array.from({ length: 5 }, () => ({
+    x: r() * W, y: H * (.56 + r() * .2), w: W * (.55 + r() * .5), h: 26 + r() * 44, sp: 3 + r() * 7, a: .07 + r() * .08
+  }));
+  motes = Array.from({ length: 34 }, () => ({
+    x: r() * W, y: r() * H, r: .8 + r() * 1.8, vy: 6 + r() * 14, ph: r() * 6.28, sw: 8 + r() * 18, a: .35 + r() * .5
+  }));
+}
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  build();
+  draw(performance.now() / 1000);
+}
+
+function draw(t) {
+  const ms = Date.now() - state.start;
+  const p = clamp(ms / (GOAL * DAY), 0, 1);
+  const pe = Math.pow(p, .65);
+  const sky = skyAt(pe);
+  const horizon = H * .6;
+
+  /* sky gradient */
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, rgba(sky.top, 1));
+  g.addColorStop(.62, rgba(sky.bot, 1));
+  g.addColorStop(1, rgba(mix(sky.bot, [5, 7, 20], .5), 1));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  /* stars fade as the sun comes */
+  const starFade = 1 - smooth(.2, .95, pe) * .92;
+  for (const s of stars) {
+    const a = (.3 + .7 * (.5 + .5 * Math.sin(t * s.sp + s.tw))) * starFade;
+    ctx.fillStyle = "rgba(255,255,255," + a.toFixed(3) + ")";
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+  }
+
+  /* shooting star */
+  if (!reduceMotion && starFade > .3) {
+    if (!shoot && t > nextShoot) {
+      shoot = { x: W * (.2 + Math.random() * .7), y: H * (.04 + Math.random() * .2), vx: -(260 + Math.random() * 160), vy: 120 + Math.random() * 80, life: 0 };
+      nextShoot = t + 7 + Math.random() * 9;
+    }
+    if (shoot) {
+      shoot.life += 1 / 60; shoot.x += shoot.vx / 60; shoot.y += shoot.vy / 60;
+      const a = Math.sin(clamp(shoot.life / .9, 0, 1) * Math.PI) * starFade;
+      const L = 90, nx = shoot.vx / Math.hypot(shoot.vx, shoot.vy), ny = shoot.vy / Math.hypot(shoot.vx, shoot.vy);
+      const lg = ctx.createLinearGradient(shoot.x, shoot.y, shoot.x - nx * L, shoot.y - ny * L);
+      lg.addColorStop(0, "rgba(255,255,255," + a + ")"); lg.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.strokeStyle = lg; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(shoot.x, shoot.y); ctx.lineTo(shoot.x - nx * L, shoot.y - ny * L); ctx.stroke();
+      if (shoot.life > .9) shoot = null;
+    }
+  }
+
+  /* moon (fades out toward morning) */
+  const moonA = 1 - smooth(.35, .85, pe);
+  if (moonA > .01) {
+    const mx = W * .2, my = H * .15, mr = Math.max(20, Math.min(W, H) * .05);
+    const mg = ctx.createRadialGradient(mx, my, mr * .5, mx, my, mr * 5);
+    mg.addColorStop(0, "rgba(220,230,255," + (.28 * moonA) + ")"); mg.addColorStop(1, "rgba(220,230,255,0)");
+    ctx.fillStyle = mg; ctx.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
+    ctx.fillStyle = "rgba(244,241,230," + moonA + ")";
+    ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.283); ctx.fill();
+    ctx.fillStyle = "rgba(140,150,175," + (.18 * moonA) + ")";
+    [[-.3, -.2, .25], [.28, .1, .2], [-.05, .38, .15]].forEach(c => { ctx.beginPath(); ctx.arc(mx + c[0] * mr, my + c[1] * mr, c[2] * mr, 0, 6.283); ctx.fill(); });
+  }
+
+  /* horizon glow + sun */
+  const sunX = W * .68, sr = Math.max(30, Math.min(W, H) * .07);
+  const rise = smooth(.1, 1, pe);
+  const sunY = horizon + sr * 1.6 - rise * H * .34;
+  const glowA = smooth(.05, .85, pe) * .7;
+  const hg = ctx.createRadialGradient(sunX, horizon, 0, sunX, horizon, Math.max(W, H) * .75);
+  hg.addColorStop(0, "rgba(255,170,105," + glowA + ")"); hg.addColorStop(.45, "rgba(255,120,120," + (glowA * .32) + ")"); hg.addColorStop(1, "rgba(255,120,120,0)");
+  ctx.fillStyle = hg; ctx.fillRect(0, 0, W, H);
+
+  const sunVis = smooth(.12, .4, pe);
+  if (sunVis > .01) {
+    const pulse = 1 + (reduceMotion ? 0 : .03 * Math.sin(t * .8));
+    const sg = ctx.createRadialGradient(sunX, sunY, sr * .4, sunX, sunY, sr * 7 * pulse);
+    sg.addColorStop(0, "rgba(255,214,140," + (.6 * sunVis) + ")"); sg.addColorStop(1, "rgba(255,190,110,0)");
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+    const cg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sr);
+    cg.addColorStop(0, "rgba(255,252,232," + sunVis + ")"); cg.addColorStop(1, "rgba(255,213,120," + sunVis + ")");
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(sunX, sunY, sr, 0, 6.283); ctx.fill();
+  }
+
+  /* hills, with mist between them */
+  const haze = sky.bot, ground = [5, 7, 20];
+  const drawLayer = L => {
+    ctx.fillStyle = rgba(mix(haze, ground, L.dark), 1);
+    ctx.beginPath(); ctx.moveTo(0, H);
+    for (let i = 0; i < L.pts.length; i++) ctx.lineTo(i * 6, L.pts[i]);
+    ctx.lineTo(W + 8, H); ctx.closePath(); ctx.fill();
+  };
+  drawLayer(layers[0]);
+
+  for (const m of mists) {
+    const x = reduceMotion ? m.x : ((m.x + t * m.sp) % (W + m.w)) - m.w / 2;
+    ctx.save(); ctx.translate(x, m.y); ctx.scale(1, m.h / (m.w / 2));
+    const mg = ctx.createRadialGradient(0, 0, 0, 0, 0, m.w / 2);
+    mg.addColorStop(0, rgba(mix(haze, [255, 255, 255], .25), m.a)); mg.addColorStop(1, rgba(haze, 0));
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(0, 0, m.w / 2, 0, 6.283); ctx.fill(); ctx.restore();
+  }
+
+  drawLayer(layers[1]); drawLayer(layers[2]);
+
+  /* floating light specks */
+  const speck = mix([255, 214, 140], [255, 255, 255], pe * .4);
+  for (const m of motes) {
+    const y = reduceMotion ? m.y : ((m.y - t * m.vy) % (H + 20) + H + 20) % (H + 20) - 10;
+    const x = m.x + (reduceMotion ? 0 : Math.sin(t * .5 + m.ph) * m.sw);
+    const a = m.a * (.45 + .55 * Math.sin(t * 1.1 + m.ph)) * (.4 + .6 * (1 - pe * .5));
+    ctx.fillStyle = rgba(speck, a * .25); ctx.beginPath(); ctx.arc(x, y, m.r * 3.2, 0, 6.283); ctx.fill();
+    ctx.fillStyle = rgba(speck, a); ctx.beginPath(); ctx.arc(x, y, m.r, 0, 6.283); ctx.fill();
+  }
+
+  /* soft scrim + vignette so text stays readable */
+  const vg = ctx.createRadialGradient(W / 2, H * .45, Math.min(W, H) * .3, W / 2, H * .5, Math.max(W, H) * .85);
+  vg.addColorStop(0, "rgba(4,6,18,.12)"); vg.addColorStop(1, "rgba(4,6,18,.5)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+}
+
+let lastFrame = 0;
+function loop(ts) {
+  if (ts - lastFrame > 28 && !document.querySelector("dialog[open]")) { draw(ts / 1000); lastFrame = ts; }
+  requestAnimationFrame(loop);
+}
+window.addEventListener("resize", resize);
+
+/* ================= PAGE ================= */
+const A = [0x5B, 0x5F, 0xC7], B = [0xF2, 0xC1, 0x4E];
+const dayColor = i => "rgb(" + mix(A, B, i / (GOAL - 1)).map(Math.round).join(",") + ")";
+
+const grid = $("grid"), cells = [];
+for (let i = 0; i < GOAL; i++) {
+  const c = document.createElement("div");
+  c.className = "cell" + (MILESTONES.includes(i + 1) ? " mark" : "");
+  c.style.setProperty("--c", dayColor(i));
+  c.style.setProperty("--i", i);
+  c.title = "Day " + (i + 1);
+  grid.appendChild(c); cells.push(c);
+}
+setTimeout(() => grid.classList.remove("intro"), 2600);
+
+const chips = MILESTONES.map(() => { const el = document.createElement("div"); el.className = "chip"; $("miles").appendChild(el); return el; });
+const fmt = d => d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const currentDays = () => Math.max(0, Math.floor((Date.now() - state.start) / DAY));
+
+let shownDays = -1;
+function render() {
+  const ms = Date.now() - state.start;
+  const days = currentDays();
+  const h = Math.floor(ms % DAY / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000);
+  const left = Math.max(0, GOAL - days), frac = (ms % DAY) / DAY;
+
+  $("days").textContent = days;
+  $("unit").textContent = days === 1 ? "day" : "days";
+  $("clock").innerHTML = days >= GOAL
+    ? "<b>90 days complete.</b> Well done."
+    : "Day <b>" + (days + 1) + "</b>, " + pad(h) + "h " + pad(m) + "m " + pad(s) + "s in";
+
+  if (days !== shownDays) {
+    setDayPhrases(days);
+    if (shownDays !== -1) showIntro();
+    shownDays = days;
+  }
+
+  cells.forEach((c, i) => {
+    c.classList.toggle("done", i < days);
+    const now = i === days && days < GOAL;
+    c.classList.toggle("now", now);
+    if (now) c.style.setProperty("--f", frac.toFixed(4));
+  });
+
+  const best = Math.max(state.best, days);
+  $("left").textContent = left;
+  $("end").textContent = fmt(new Date(state.start + GOAL * DAY));
+  $("range").textContent = "Started " + new Date(state.start).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  $("best").textContent = best + (best === 1 ? " day" : " days");
+  $("urges").textContent = state.urges; updatePattern(); renderQuests(); updateRwBtn();
+
+  MILESTONES.forEach((n, i) => {
+    const got = days >= n;
+    chips[i].classList.toggle("got", got);
+    chips[i].textContent = got ? "Day " + n + " reached" : "Day " + n + " in " + (n - days) + "d";
+  });
+}
+
+/* ---------- new-day welcome ---------- */
+let introTimer = null;
+function showIntro() {
+  const n = currentDays();
+  $("iDay").textContent = n >= GOAL ? "Done" : "Day " + (n + 1);
+  $("iPhrase").textContent = phrasesFor(n)[0];
+  $("iMile").textContent = MILESTONES.includes(n) ? n + " days reached" : "";
+  $("iMile").style.display = MILESTONES.includes(n) ? "" : "none";
+  const el = $("intro");
+  el.classList.remove("show"); el.hidden = false;
+  void el.offsetWidth;
+  el.classList.add("show");
+  state.lastIntro = n; save();
+  clearTimeout(introTimer); introTimer = setTimeout(hideIntro, 12000);
+}
+function hideIntro() {
+  clearTimeout(introTimer);
+  const el = $("intro"); el.classList.remove("show");
+  setTimeout(() => { if (!el.classList.contains("show")) el.hidden = true; }, 750);
+}
+$("intro").addEventListener("click", hideIntro);
+$("phrase").addEventListener("click", () => { nextPhrase(); clearInterval(pTimer); pTimer = setInterval(nextPhrase, 16000); });
+
+/* ---------- dialogs ---------- */
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+
+$("resetBtn").onclick = () => $("resetDlg").showModal();
+$("resetOk").onclick = () => {
+  state.best = Math.max(state.best, currentDays());
+  state.start = Date.now(); save(); render(); $("resetDlg").close();
+};
+
+const toLocalInput = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+$("setBtn").onclick = () => { const i = $("setInput"); i.max = toLocalInput(Date.now()); i.value = toLocalInput(state.start); $("setDlg").showModal(); };
+$("setNow").onclick = () => { $("setInput").value = toLocalInput(Date.now()); };
+function applySet() {
+  const t = new Date($("setInput").value).getTime();
+  if (!isNaN(t)) { state.start = Math.min(t, Date.now()); save(); render(); }
+  $("setDlg").close();
+}
+$("setOk").onclick = applySet;
+
+const PLACES = { B: "Bedroom", T: "Bathroom", L: "Living room", O: "Outside", U: "Uni or work", S: "Somewhere else" };
+const TIMES = { m: "Morning", a: "Afternoon", e: "Evening", n: "Late night" };
+/* "what to do | places it fits | times it fits" (* = any) */
+const ACTS = [
+ "Get up and walk to a room or place where other people are|BTL|*",
+ "Splash cold water on your face and neck|*|*",
+ "Do push-ups or squats until your arms and legs burn|BLUS|*",
+ "Walk fast for 15 minutes, even around the block|*|*",
+ "Call or text a friend and talk about anything|*|*",
+ "Put your phone in another room and leave it there|BL|*",
+ "Take a cold shower|BT|mae",
+ "Make your bed and tidy your desk|B|ma",
+ "Drink a big glass of water, then eat something|BL|*",
+ "Open a window or step outside for fresh air|BTLU|*",
+ "Stretch for five minutes|BL|*",
+ "Read ten pages of a book|BL|en",
+ "Write down what triggered this and how you feel|*|*",
+ "Breathe in for 4, out for 6, ten times|*|*",
+ "Play a game or a quick match|BL|ae",
+ "Watch a lecture or a documentary episode|BL|en",
+ "Work or study for 20 minutes with a timer|BLU|ma",
+ "Go to a cafe or a busy street|OS|*",
+ "Keep walking and put on loud music|O|*",
+ "Sit somewhere public and watch people for ten minutes|OUS|*",
+ "Clean the room for ten minutes|BL|ma",
+ "Cook something or prepare a meal|L|ea",
+ "Lights off, phone away from the bed, and try to sleep|B|n",
+ "Make a plan to meet someone tomorrow, and message them|*|en",
+ "Listen to a podcast while you walk|OS|*",
+ "Wash your hands and face, then leave the bathroom|T|*",
+ "Sit with the urge for three minutes and just watch it rise and fall|*|*",
+ "Go to the library or a study spot|US|ma",
+ "Take your laptop or phone to a shared room|B|ne",
+ "Do three minutes of burpees or jumping jacks|BLO|*"
+];
+const timeNow = () => { const h = new Date().getHours(); return h >= 5 && h < 11 ? "m" : h < 17 && h >= 11 ? "a" : h >= 17 && h < 22 ? "e" : "n"; };
+let U = {};
+const uv = html => { $("uBody").innerHTML = html; };
+const uClose = '<button class="ghost" data-u="close">Close</button>';
+function uPlace() {
+  U = {};
+  uv('<h2>Where are you?</h2><p>Pick the place. I will suggest things that fit.</p><div class="opts">' +
+    Object.entries(PLACES).map(([k, v]) => '<button class="opt" data-u="place" data-k="' + k + '">' + v + '</button>').join("") +
+    '</div><div class="row" style="margin-top:16px">' + uClose + '</div>');
+}
+function uTime() {
+  const now = timeNow();
+  uv('<h2>What time is it?</h2><p>Tap the one that fits.</p><div class="opts">' +
+    Object.entries(TIMES).map(([k, v]) => '<button class="opt' + (k === now ? " now" : "") + '" data-u="time" data-k="' + k + '">' + v + (k === now ? " (now)" : "") + '</button>').join("") +
+    '</div><div class="row" style="margin-top:16px">' + uClose + '</div>');
+}
+function uList() {
+  const parts = a => a.split("|");
+  const ok = a => { const [, p, m] = parts(a); return (p === "*" || p.includes(U.place)) && (m === "*" || m.includes(U.time)); };
+  const spec = a => { const [, p, m] = parts(a); return (p !== "*") + (m !== "*"); };
+  U.list = ACTS.filter(ok).map(a => ({ a, s: spec(a) + Math.random() * 1.5 })).sort((x, y) => y.s - x.s).slice(0, 6).map(x => parts(x.a)[0]);
+  U.i = 0; uCard();
+}
+function uCard() {
+  if (U.i >= U.list.length) return uNone();
+  uv('<h2>Can you do this?</h2><p>Idea ' + (U.i + 1) + ' of ' + U.list.length + '</p><div class="actcard">' + U.list[U.i] +
+    '</div><div class="row"><button class="ghost" data-u="no">I can’t</button><button class="primary" data-u="yes">I can do it</button></div>');
+}
+function uNone() {
+  uv('<h2>Nothing fits?</h2><p>Then do the smallest thing: stand up and walk to a different room. Then wait out the timer.</p><div class="row"><button class="ghost" data-u="again">New ideas</button><button class="primary" data-u="yes2">Start timer</button></div>');
+}
+function uStart(act) {
+  state.log.push({ t: Date.now(), p: U.place, m: U.time, ok: false }); state.log = state.log.slice(-60); save();
+  U.end = Date.now() + 600000;
+  uv('<h2>Do this now</h2><div class="actcard">' + act + '</div><div id="urgeTime">10:00</div><p id="urgeMsg" style="text-align:center"></p>' +
+    '<div class="row"><button class="ghost" data-u="game">Play a game</button><button class="primary" data-u="done">I got through it</button></div>');
+  clearInterval(U.tm); uTick(); U.tm = setInterval(uTick, 500);
+}
+function uTick() {
+  const t = $("urgeTime"); if (!t) return;
+  const left = Math.max(0, U.end - Date.now());
+  t.textContent = pad(Math.floor(left / 60000)) + ":" + pad(Math.floor(left % 60000 / 1000));
+  if (!left) { clearInterval(U.tm); $("urgeMsg").textContent = "Ten minutes done. The urge is weaker now."; }
+}
+$("uBody").addEventListener("click", e => {
+  const b = e.target.closest("[data-u]"); if (!b) return;
+  const a = b.dataset.u;
+  if (a === "close") $("urgeDlg").close();
+  else if (a === "place") { U.place = b.dataset.k; uTime(); }
+  else if (a === "time") { U.time = b.dataset.k; uList(); }
+  else if (a === "no") { U.i++; uCard(); }
+  else if (a === "yes") uStart(U.list[U.i]);
+  else if (a === "yes2") uStart("Walk to a different room and wait it out");
+  else if (a === "again") uList();
+  else if (a === "game") { $("gameDlg").showModal(); startGame(); }
+  else if (a === "done") {
+    const l = state.log[state.log.length - 1]; if (l) l.ok = true;
+    state.urges++; state.stars++; save(); render(); $("urgeDlg").close(); toast("Urge beaten. +1 star");
+  }
+});
+$("urgeBtn").onclick = () => { uPlace(); $("urgeDlg").showModal(); };
+$("urgeDlg").addEventListener("close", () => clearInterval(U.tm));
+
+function updatePattern() {
+  const L = state.log, el = $("pattern");
+  if (L.length < 3) { el.textContent = "Use the urge button a few times and I will show when it hits you most."; return; }
+  const top = k => { const c = {}; L.forEach(x => c[x[k]] = (c[x[k]] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]; };
+  const t = top("m"), p = top("p");
+  el.textContent = TIMES[t[0]] + " and the " + PLACES[p[0]].toLowerCase() + " are your hardest spots (" + t[1] + " and " + p[1] + " of " + L.length + " urges). Plan for them.";
+}
+
+/* ---------- game: pop the shadows ---------- */
+const gc = $("gameCv"), gx = gc.getContext("2d", { alpha: false });
+const GMSG = ["Urges pass.", "You are in control.", "One more win.", "Stay strong.", "Keep going."];
+let Gm = null, gBg = null;
+function startGame() {
+  const w = Math.min(340, innerWidth - 76), h = Math.max(260, Math.min(440, innerHeight - 260)), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  gc.style.width = w + "px"; gc.style.height = h + "px"; gc.width = w * dpr; gc.height = h * dpr; gx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  gBg = gx.createLinearGradient(0, 0, 0, h); gBg.addColorStop(0, "#0b1030"); gBg.addColorStop(1, "#6b4e9b");
+  const g = Gm = { w, h, orbs: [], fx: [], rings: [], score: 0, lives: 3, t: 0, next: .2, over: false, msg: "", msgT: 0, flash: 0, combo: 0, lastPop: -9, last: 0 };
+  $("gOver").hidden = true;
+  requestAnimationFrame(ts => gameLoop(g, ts));
+}
+function gameLoop(g, ts) {
+  if (Gm !== g) return;
+  const dt = g.last ? Math.min(.05, (ts - g.last) / 1000) : .016; g.last = ts;
+  gStep(g, dt); gDraw(g);
+  requestAnimationFrame(t2 => gameLoop(g, t2));
+}
+function gStep(g, dt) {
+  g.t += dt;
+  if (!g.over && g.t > g.next) {
+    const gold = Math.random() < .06, r = gold ? 15 : 15 + Math.random() * 15;
+    g.orbs.push({ x: r + Math.random() * (g.w - 2 * r), y: -r, r, gold, vy: (gold ? 150 : 110 + Math.random() * 60) + Math.min(260, g.score * 3.2) });
+    g.next = g.t + Math.max(.26, .75 - g.score * .008);
+  }
+  g.orbs = g.orbs.filter(o => {
+    o.y += o.vy * dt * (g.over ? .3 : 1);
+    if (o.y - o.r > g.h) { if (!g.over && !o.gold) { g.lives--; g.flash = .35; g.combo = 0; } return false; }
+    return true;
+  });
+  g.fx.forEach(f => { f.x += f.vx * dt; f.y += f.vy * dt; f.l -= dt; }); g.fx = g.fx.filter(f => f.l > 0);
+  g.rings.forEach(r => r.l -= dt); g.rings = g.rings.filter(r => r.l > 0);
+  g.flash = Math.max(0, g.flash - dt); g.msgT = Math.max(0, g.msgT - dt);
+  if (!g.over && g.lives <= 0) { g.over = true; endGame(g); }
+}
+function gDraw(g) {
+  gx.fillStyle = gBg; gx.fillRect(0, 0, g.w, g.h);
+  for (const o of g.orbs) {
+    gx.beginPath(); gx.arc(o.x, o.y, o.r, 0, 6.283);
+    gx.fillStyle = o.gold ? "#F2C14E" : "#1a1030"; gx.fill();
+    gx.lineWidth = 2; gx.strokeStyle = o.gold ? "#fff3c4" : "rgba(255,120,150,.7)"; gx.stroke();
+  }
+  for (const r of g.rings) {
+    const k = 1 - r.l / .3;
+    gx.beginPath(); gx.arc(r.x, r.y, r.r * (1 + k * 1.2), 0, 6.283);
+    gx.strokeStyle = "rgba(255,214,120," + (1 - k) + ")"; gx.lineWidth = 3; gx.stroke();
+  }
+  for (const f of g.fx) { gx.fillStyle = "rgba(255,214,120," + Math.min(1, f.l * 2.2) + ")"; gx.fillRect(f.x - 1.5, f.y - 1.5, 3, 3); }
+  if (g.flash > 0) { gx.fillStyle = "rgba(255,80,110," + Math.min(1, g.flash * 2) + ")"; gx.fillRect(0, g.h - 8, g.w, 8); }
+  gx.font = "600 16px 'DM Sans', sans-serif"; gx.fillStyle = "#F3EEE2";
+  gx.textAlign = "left"; gx.fillText("Score " + g.score, 12, 24);
+  gx.textAlign = "right"; gx.fillText("♥".repeat(Math.max(0, g.lives)), g.w - 12, 24);
+  if (g.combo >= 3) { gx.textAlign = "center"; gx.fillStyle = "#F2C14E"; gx.fillText("x" + g.combo, g.w / 2, 24); }
+  if (g.msgT > 0) { gx.globalAlpha = Math.min(1, g.msgT); gx.fillStyle = "#F2C14E"; gx.textAlign = "center"; gx.font = "italic 600 20px Fraunces, Georgia, serif"; gx.fillText(g.msg, g.w / 2, 64, g.w - 24); gx.globalAlpha = 1; }
+}
+function endGame(g) {
+  const nb = g.score > state.gameBest;
+  state.pops = (state.pops || 0) + g.score; if (nb) state.gameBest = g.score; save();
+  $("gText").textContent = "You popped " + g.score + " points of shadow." + (nb ? " New best!" : " Best: " + state.gameBest + ".") + " Real urges fade the same way.";
+  $("gOver").hidden = false;
+}
+gc.addEventListener("pointerdown", e => {
+  const g = Gm; if (!g || g.over) return;
+  e.preventDefault();
+  const r = gc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = -1, bd = 1e9;
+  g.orbs.forEach((o, i) => { const dd = Math.hypot(o.x - x, o.y - y); if (dd <= o.r + 14 && dd < bd) { bd = dd; best = i; } });
+  if (best < 0) { g.combo = 0; return; }
+  const o = g.orbs.splice(best, 1)[0];
+  g.combo = g.t - g.lastPop < 1 ? g.combo + 1 : 1; g.lastPop = g.t;
+  const before = g.score;
+  g.score += o.gold ? 5 : 1 + (g.combo >= 5 ? 1 : 0) + (g.combo >= 10 ? 1 : 0);
+  if (o.gold && g.lives < 5) g.lives++;
+  g.rings.push({ x: o.x, y: o.y, r: o.r, l: .3 });
+  for (let k = 0; k < 10; k++) { const a = Math.random() * 6.283, s = 60 + Math.random() * 120; g.fx.push({ x: o.x, y: o.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: .4 + Math.random() * .3 }); }
+  if (navigator.vibrate) navigator.vibrate(8);
+  if (Math.floor(g.score / 10) > Math.floor(before / 10)) { g.msg = GMSG[Math.floor(g.score / 10) % GMSG.length]; g.msgT = 1.6; }
+});
+$("gAgain").onclick = startGame;
+$("gameBtn").onclick = () => { $("gameDlg").showModal(); startGame(); };
+$("gameDlg").addEventListener("close", () => { Gm = null; });
+
+$("backupBtn").onclick = () => { $("backupText").value = btoa(JSON.stringify({ start: state.start, best: state.best, urges: state.urges, gameBest: state.gameBest, stars: state.stars, spent: state.spent, claimed: state.claimed, custom: state.custom })); $("backupDlg").showModal(); };
+$("copyBtn").onclick = () => {
+  const t = $("backupText"); t.select();
+  try { navigator.clipboard ? navigator.clipboard.writeText(t.value) : document.execCommand("copy"); toast("Code copied"); }
+  catch (e) { document.execCommand("copy"); toast("Code copied"); }
+};
+$("loadBtn").onclick = () => {
+  try {
+    const d = JSON.parse(atob($("backupText").value.trim()));
+    if (!d.start || isNaN(d.start)) throw 0;
+    state.start = +d.start; state.best = +d.best || 0; state.urges = +d.urges || 0; state.gameBest = +d.gameBest || 0; state.stars = +d.stars || 0; state.spent = +d.spent || 0; state.claimed = d.claimed || {}; state.custom = Array.isArray(d.custom) ? d.custom : [];
+    save(); render(); $("backupDlg").close(); toast("Backup loaded");
+  } catch (e) { toast("That code is not valid"); }
+};
+
+/* ---------- quests, stars and rewards ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const QB = ["Walk for 20 minutes", "Do 30 push-ups", "Take a cold shower", "Stretch for 10 minutes", "Do 50 squats", "Jog for 15 minutes", "Drink 2 liters of water", "Be in bed before midnight"];
+const QM = ["Read 10 pages", "Study or work for 30 focused minutes", "Write 3 lines in a journal", "Learn one new thing and tell someone", "Tidy your room for 10 minutes", "Plan tomorrow in 5 lines", "No phone for the first hour after you wake up", "Breathe slowly for 5 minutes"];
+const QS = ["Call or message a friend", "Spend 30 minutes with family", "Thank someone for something", "Go somewhere with people around", "Help someone with something", "Ask a friend to do something this week"];
+const questsFor = n => [QB[n % 8], QM[(n * 3 + 1) % 8], QS[(n * 5 + 2) % 6]];
+let qSig = "";
+function renderQuests() {
+  const n = currentDays();
+  if (state.q.n !== n) state.q = { n, d: [0, 0, 0], b: 0 };
+  const sig = n + ":" + state.q.d.join("");
+  if (sig === qSig) return;
+  qSig = sig;
+  $("qList").innerHTML = questsFor(n).map((t, i) => '<button class="qi' + (state.q.d[i] ? " done" : "") + '" data-q="' + i + '"><i class="box"></i><span>' + t + '</span></button>').join("");
+  $("qCount").textContent = state.q.d.filter(Boolean).length + " of 3 done";
+}
+$("qList").addEventListener("click", e => {
+  const b = e.target.closest("[data-q]"); if (!b) return;
+  const i = +b.dataset.q; if (state.q.d[i]) return;
+  state.q.d[i] = 1; state.stars++;
+  let msg = "+1 star";
+  if (state.q.d.every(Boolean) && !state.q.b) { state.q.b = 1; state.stars++; msg = "All 3 done. +2 stars"; }
+  save(); toast(msg); render();
+});
+
+const REWARDS = [
+  { id: "d3", day: 3, t: "Watch a film or an episode you have been saving" },
+  { id: "d7", day: 7, t: "A guilt-free gaming session. Play as long as you planned" },
+  { id: "d14", day: 14, t: "Go somewhere new: a walk, a viewpoint, a place you have not seen" },
+  { id: "d21", day: 21, t: "Plan a match or movie night with friends" },
+  { id: "d30", day: 30, t: "A full day off. No chores, only what you enjoy" },
+  { id: "d45", day: 45, t: "Try something new you have been curious about" },
+  { id: "d60", day: 60, t: "A day out with friends or family. You pick the plan" },
+  { id: "d75", day: 75, t: "A long hike or a sunrise walk to a high place" },
+  { id: "d90", day: 90, t: "Celebration day. Do your favorite things, and write a letter to day-one you" },
+  { id: "s5", stars: 5, t: "30 minutes of guilt-free gaming" },
+  { id: "s8", stars: 8, t: "Watch your favorite show or a match, no guilt" },
+  { id: "s10", stars: 10, t: "Sleep in an extra hour" },
+  { id: "s12", stars: 12, t: "Pick tonight’s dinner at home" },
+  { id: "s15", stars: 15, t: "An afternoon with a friend, your choice of plan" },
+  { id: "s20", stars: 20, t: "A half day where you choose everything" }
+];
+const starsLeft = () => state.stars - state.spent;
+const allRewards = () => REWARDS.concat(state.custom);
+function updateRwBtn() { const t = "Rewards (★ " + starsLeft() + ")"; if ($("rwBtn").textContent !== t) $("rwBtn").textContent = t; }
+function renderRewards() {
+  const days = currentDays(), left = starsLeft();
+  const rows = allRewards().map(r => {
+    const done = state.claimed[r.id] || 0;
+    const st = r.day != null ? (done ? "dn" : days >= r.day ? "av" : "lk") : (left >= r.stars ? "av" : "lk");
+    return { r, done, st };
+  }).sort((a, b) => ({ av: 0, lk: 1, dn: 2 }[a.st] - { av: 0, lk: 1, dn: 2 }[b.st]));
+  $("rwList").innerHTML = rows.map(({ r, done, st }) => {
+    const info = r.day != null
+      ? (st === "dn" ? "Done" : st === "av" ? "Unlocked at day " + r.day : "Unlocks at day " + r.day + ", " + (r.day - days) + " to go")
+      : r.stars + " stars" + (st === "lk" ? ", need " + (r.stars - left) + " more" : "") + (done ? ", done " + done + "x" : "");
+    const btn = st === "av" ? '<button class="primary" data-r="' + esc(r.id) + '">Claim</button>' : st === "dn" ? "<span>✓</span>" : '<span class="dim">Locked</span>';
+    return '<div class="rw ' + st + '"><div><b>' + esc(r.t) + '</b><small>' + info + '</small></div>' + btn + '</div>';
+  }).join("");
+  $("rwStars").textContent = "You have ★ " + left + ". Earn stars with quests and by beating urges.";
+}
+$("rwList").addEventListener("click", e => {
+  const b = e.target.closest("[data-r]"); if (!b) return;
+  const r = allRewards().find(x => x.id === b.dataset.r); if (!r) return;
+  if (r.stars != null) { if (starsLeft() < r.stars) return; state.spent += r.stars; }
+  state.claimed[r.id] = (state.claimed[r.id] || 0) + 1;
+  save(); toast("Enjoy it. You earned this."); renderRewards(); updateRwBtn();
+});
+$("rwAdd").onclick = () => {
+  const t = $("rwText").value.trim().slice(0, 80), c = Math.max(1, Math.min(99, parseInt($("rwCost").value) || 10));
+  if (!t) return;
+  state.custom.push({ id: "c" + Date.now(), t, stars: c }); $("rwText").value = ""; save(); renderRewards();
+};
+$("rwBtn").onclick = () => { renderRewards(); $("rwDlg").showModal(); };
+
+/* while any pop-up is open, hide the page behind it so the game and pop-ups run smoothly */
+new MutationObserver(() => document.body.classList.toggle("modal", !!document.querySelector("dialog[open]")))
+  .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+
+/* ---------- reminders: a calendar file the phone turns into notifications ---------- */
+const icsEsc = s => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+const icsLocal = d => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "T" + pad(d.getHours()) + pad(d.getMinutes()) + "00";
+const icsDate = d => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+function makeIcs() {
+  const R = state.rem, now = new Date(), stamp = now.toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", ev = [];
+  for (let k = 0; k < 95; k++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k);
+    const at = hhmm => { const [h, m] = hhmm.split(":").map(Number); return new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m); };
+    const slots = [];
+    if (R.m) slots.push(["m", at(R.mt)]);
+    if (R.e) slots.push(["e", at(R.et)]);
+    if (R.b) slots.push(["b", at("12:00")]);
+    for (const [type, when] of slots) {
+      const n = Math.max(0, Math.floor((when - state.start) / DAY));
+      if (n > 90 || (type !== "b" && when < now)) continue;
+      const L = phrasesFor(Math.min(n, 90)), head = n >= GOAL ? "90 days complete" : "Day " + (n + 1) + " of 90";
+      const text = type === "e" ? L[5 + n % 3] : L[0];
+      const x = ["BEGIN:VEVENT", "UID:t" + n + type + "-" + stamp + "@90daytimer", "DTSTAMP:" + stamp];
+      if (type === "b") x.push("DTSTART;VALUE=DATE:" + icsDate(day), "DTEND;VALUE=DATE:" + icsDate(new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)), "TRANSP:TRANSPARENT", "SUMMARY:" + icsEsc(head), "DESCRIPTION:" + icsEsc(text));
+      else x.push("DTSTART:" + icsLocal(when), "DTEND:" + icsLocal(new Date(+when + 15 * 60000)), "SUMMARY:" + icsEsc(head + ": " + text), "DESCRIPTION:" + icsEsc(text), "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(head), "TRIGGER:PT0S", "END:VALARM");
+      x.push("END:VEVENT"); ev.push(x.join("\r\n"));
+    }
+  }
+  return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//90 Day Timer//EN\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:90 Day Timer\r\n" + ev.join("\r\n") + "\r\nEND:VCALENDAR\r\n";
+}
+$("remBtn").onclick = () => {
+  const R = state.rem;
+  $("remM").checked = R.m; $("remMt").value = R.mt; $("remE").checked = R.e; $("remEt").value = R.et; $("remB").checked = R.b;
+  $("remDlg").showModal();
+};
+$("remMake").onclick = () => {
+  const R = state.rem;
+  R.m = $("remM").checked; R.mt = $("remMt").value || "08:00"; R.e = $("remE").checked; R.et = $("remEt").value || "21:00"; R.b = $("remB").checked;
+  save();
+  if (!R.m && !R.e && !R.b) { toast("Pick at least one"); return; }
+  const cap = window.Capacitor && window.Capacitor.Plugins;
+  if (cap && cap.Filesystem && cap.Share) {
+    cap.Filesystem.writeFile({ path: "90-day-timer.ics", data: makeIcs(), directory: "CACHE", encoding: "utf8" })
+      .then(r => cap.Share.share({ title: "90 Day Timer reminders", files: [r.uri], dialogTitle: "Open with Calendar" }))
+      .catch(() => toast("Could not share the file"));
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([makeIcs()], { type: "text/calendar" }));
+  a.download = "90-day-timer.ics"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast("File made. Open it to add the events.");
+};
+
+/* ---------- start ---------- */
+
+render();
+resize();
+if (reduceMotion) setInterval(() => draw(0), 60000); else requestAnimationFrame(loop);
+setInterval(render, 1000);
+
+if (state.lastIntro !== currentDays()) setTimeout(showIntro, 700);
+</script>
+</body>
+</html>
